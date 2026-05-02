@@ -1,0 +1,146 @@
+:root {
+  --primary: #6366f1;
+  --primary-dark: #4f46e5;
+  --bg-dark: #0f172a;
+  --card-bg: rgba(30, 41, 59, 0.7);
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f8fafc;
+  --text-dim: #94a3b8;
+  --success: #10b981;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { 
+  background: var(--bg-dark); 
+  color: var(--text); 
+  font-family: 'Inter', -apple-system, sans-serif; 
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app-container.qa-assistant {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 20px;
+  background: radial-gradient(circle at top right, #1e1b4b, #0f172a);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.logo-group { display: flex; align-items: center; gap: 40px; }
+header h1 {
+  background: linear-gradient(to right, #818cf8, #c084fc);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 1.6rem;
+}
+
+.tabs { display: flex; gap: 10px; }
+.tabs button {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.3s;
+}
+.tabs button.active {
+  background: rgba(99, 102, 241, 0.1);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.settings-toggle { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+.qa-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.full-width { grid-column: span 2; }
+
+.card {
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.card h3 { margin-bottom: 15px; color: var(--text-dim); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 1px; }
+
+.fetch-bar { display: flex; gap: 10px; margin-bottom: 15px; }
+.fetch-bar input {
+  flex: 1;
+  background: #1e293b;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  color: white;
+}
+
+button {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { filter: brightness(1.1); }
+button:disabled { opacity: 0.5; }
+
+.secondary-btn { background: #334155; }
+
+.content-area textarea, .defect-form textarea, .defect-form input {
+  width: 100%;
+  background: #1e293b;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  color: white;
+  font-family: inherit;
+  margin-top: 5px;
+}
+.content-area textarea { flex: 1; resize: none; }
+
+.generation-controls { display: flex; gap: 10px; margin-top: 10px; }
+.generation-controls select { background: #1e293b; color: white; border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; }
+.generate-btn { flex: 1; }
+
+.result-viewer { flex: 1; overflow-y: auto; padding: 15px; background: rgba(0,0,0,0.15); border-radius: 12px; }
+.result-actions { display: flex; gap: 10px; margin-top: 20px; position: sticky; bottom: 0; }
+
+.defect-form { display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.form-group label { font-size: 0.8rem; color: var(--text-dim); }
+.defect-form select { background: #1e293b; color: white; border: 1px solid var(--border); padding: 10px; border-radius: 8px; margin-top: 5px; }
+
+.create-bug-btn { background: var(--success); margin-top: 10px; padding: 15px; font-size: 1rem; }
+
+.placeholder { color: var(--text-dim); text-align: center; margin-top: 40px; }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 100; }
+.modal { background: #1e293b; width: 450px; padding: 30px; border-radius: 20px; border: 1px solid var(--border); }
+.settings-grid { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 0.75rem; color: var(--text-dim); }
+.field input { background: #0f172a; border: 1px solid var(--border); padding: 10px; border-radius: 8px; color: white; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.save-btn { background: var(--success); }
