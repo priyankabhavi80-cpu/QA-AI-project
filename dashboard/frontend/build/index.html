@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QA Automation Dashboard</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; margin: 0; padding: 20px; }
+    .container { max-width: 900px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    h1 { color: #333; text-align: center; }
+    .suite-selector { margin: 20px 0; padding: 15px; background: #eef2f3; border-radius: 5px; }
+    .btn { background: #007bff; color: white; border: none; padding: 10px 20px; font-size: 16px; border-radius: 4px; cursor: pointer; }
+    .btn:hover { background: #0056b3; }
+    .btn:disabled { background: #ccc; cursor: not-allowed; }
+    .status-panel { margin-top: 20px; padding: 15px; border-left: 4px solid #007bff; background: #f9f9f9; }
+    .terminal { background: #1e1e1e; color: #00ff00; font-family: monospace; padding: 15px; height: 300px; overflow-y: scroll; border-radius: 4px; margin-top: 15px; white-space: pre-wrap; }
+    .report-link { display: inline-block; margin-top: 15px; color: #28a745; font-weight: bold; text-decoration: none; }
+  </style>
+  <!-- React via CDN for simplicity -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+  const { useState, useEffect, useRef } = React;
+
+  function Dashboard() {
+    const [selectedTag, setSelectedTag] = useState("@smoke");
+    const [runId, setRunId] = useState(null);
+    const [status, setStatus] = useState("Idle");
+    const [logs, setLogs] = useState("");
+    const logInterval = useRef(null);
+
+    const tags = ["@smoke", "@sanity", "@regression"];
+
+    const triggerExecution = async () => {
+      setStatus("Initializing...");
+      setLogs("");
+      setRunId(null);
+      
+      try {
+        const response = await fetch('http://localhost:3001/api/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tags: [selectedTag] })
+        });
+        const data = await response.json();
+        
+        setRunId(data.runId);
+        setStatus("Running...");
+        
+        // Start polling logs and status
+        logInterval.current = setInterval(() => {
+          fetchLogs(data.runId);
+          fetchStatus(data.runId);
+        }, 2000);
+      } catch (err) {
+        setStatus("Error triggering execution: " + err.message);
+      }
+    };
+
+    const fetchLogs = async (id) => {
+      try {
+        const res = await fetch(`http://localhost:3001/api/run/${id}/log`);
+        if (res.ok) {
+          const text = await res.text();
+          setLogs(text);
+        }
+      } catch (e) {}
+    };
+
+    const fetchStatus = async (id) => {
+      try {
+        const res = await fetch(`http://localhost:3001/api/run/${id}/status`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status === 'PASSED' || data.status === 'FAILED') {
+            setStatus(`Completed - Status: ${data.status}`);
+            clearInterval(logInterval.current);
+          }
+        }
+      } catch (e) {}
+    };
+
+    // Parse Maven/Surefire logs for test results
+    const parseMetrics = (logText) => {
+      const regex = /Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)/g;
+      let match;
+      let lastMatch = null;
+      while ((match = regex.exec(logText)) !== null) {
+        lastMatch = match;
+      }
+      if (lastMatch) {
+        const total = parseInt(lastMatch[1]);
+        const failures = parseInt(lastMatch[2]);
+        const errors = parseInt(lastMatch[3]);
+        const skipped = parseInt(lastMatch[4]);
+        const passed = total - failures - errors - skipped;
+        return { total, passed, failures: failures + errors, skipped };
+      }
+      return null;
+    };
+
+    const metrics = parseMetrics(logs);
+
+    return (
+      <div className="container">
+        <h1>SauceDemo Automation Dashboard</h1>
+        
+        <div className="suite-selector">
+          <h3>Select Test Suite to Execute:</h3>
+          <select value={selectedTag} onChange={(e) => setSelectedTag(e.target.value)} style={{fontSize: '16px', padding: '5px', marginRight: '15px'}}>
+            {tags.map(tag => (
+              <option key={tag} value={tag}>{tag}</option>
+            ))}
+          </select>
+          <button className="btn" onClick={triggerExecution} disabled={status === "Running..."}>
+            Run Execution
+          </button>
+        </div>
+
+        <div className="status-panel">
+          <strong>Current Status: </strong> {status}
+          {runId && <div style={{marginTop: '5px'}}>Run ID: {runId}</div>}
+          
+          {metrics && (
+            <div style={{ marginTop: '15px', display: 'flex', gap: '15px' }}>
+              <div style={{ padding: '10px', background: '#d4edda', color: '#155724', borderRadius: '5px', flex: 1, textAlign: 'center', fontWeight: 'bold' }}>
+                ✅ Passed: {metrics.passed}
+              </div>
+              <div style={{ padding: '10px', background: '#f8d7da', color: '#721c24', borderRadius: '5px', flex: 1, textAlign: 'center', fontWeight: 'bold' }}>
+                ❌ Failed: {metrics.failures}
+              </div>
+              <div style={{ padding: '10px', background: '#fff3cd', color: '#856404', borderRadius: '5px', flex: 1, textAlign: 'center', fontWeight: 'bold' }}>
+                ⚠️ Skipped: {metrics.skipped}
+              </div>
+            </div>
+          )}
+          
+          {status.includes("Completed") && (
+            <a href="http://localhost:3001/reports/ExtentReport.html" target="_blank" className="report-link">
+              📊 View Extent Execution Report
+            </a>
+          )}
+        </div>
+
+        <div className="terminal">
+          {logs || "Execution logs will appear here..."}
+        </div>
+      </div>
+    );
+  }
+
+  const root = ReactDOM.createRoot(document.getElementById('root'));
+  root.render(<Dashboard />);
+</script>
+
+</body>
+</html>
